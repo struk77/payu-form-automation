@@ -1,11 +1,11 @@
 # PayU Form Automation
 
-This project automates the process of submitting a Faktura VAT form to PayU using Python. It retrieves user information from a configuration file and sends a POST request with the necessary data.
+This project automates PayU phone top-ups via BLIK (`topup.py`) and submitting the Faktura VAT form (`main.py`). It retrieves user information from `config.yaml` and handles both the headless BLIK checkout and invoice request.
 
 ## Prerequisites
 
 - Python 3.13 or higher
-- [Poetry](https://python-poetry.org/) for managing dependencies
+- [uv](https://docs.astral.sh/uv/) for managing dependencies
 
 ## Setup
 
@@ -19,7 +19,8 @@ This project automates the process of submitting a Faktura VAT form to PayU usin
 2. **Install dependencies:**
 
    ```bash
-   poetry install
+   uv sync
+   uv run playwright install chromium
    ```
 
 3. **Create a `config.yaml` file:**
@@ -43,24 +44,48 @@ This project automates the process of submitting a Faktura VAT form to PayU usin
        invoiceAddress_postalCode: 00-000
        invoiceAddress_city: Example City
        invoiceAddress_country: PL
+
+   # Per-user settings, keyed by the same id as in `users`
+   users_config:
+     1:
+       email: john.doe@example.com   # guest-checkout email for topup.py
+       allowed_numbers:              # any other number is refused (typo protection)
+         - 123456789
    ```
 
 ## Usage
 
-Run the script with the following command:
+### Top-up via BLIK + automatic Faktura (`topup.py`)
 
 ```bash
-poetry run python main.py <order_id> <phone> [user_id]
+uv run python topup.py <phone> <amount> [user_id]
 ```
 
-- `<order_id>`: The order number.
-- `<phone>`: The phone number.
-- `[user_id]`: Optional user ID (default is 1).
+- `<phone>`: 9-digit Polish phone number.
+- `<amount>`: Top-up amount in PLN (e.g. `10`).
+- `[user_id]`: Optional user ID (default is `1`).
+- `--email`: Guest checkout email (overrides `users_config[user_id].email`; prompted if neither is set).
+- `--show-browser`: Run Chromium visibly instead of headless.
+- `--no-faktura`: Skip submitting the Faktura VAT form after payment.
+
+Example:
+
+```bash
+uv run python topup.py 123456789 10 1
+```
+
+### Faktura only (`main.py`)
+
+If you already have an `order_id`:
+
+```bash
+uv run python main.py <order_id> <phone> [user_id]
+```
 
 ### Example
 
 ```bash
-poetry run python main.py 1234567890 123456789 1
+uv run python main.py 1234567890 123456789 1
 ```
 
 ### Debug mode
@@ -68,7 +93,7 @@ poetry run python main.py 1234567890 123456789 1
 Set `LOG_LEVEL=DEBUG` to save the raw HTML response to `response.html` for troubleshooting:
 
 ```bash
-LOG_LEVEL=DEBUG poetry run python main.py 1234567890 123456789
+LOG_LEVEL=DEBUG uv run python main.py 1234567890 123456789
 ```
 
 ## License

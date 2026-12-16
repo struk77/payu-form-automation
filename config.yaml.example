@@ -8,3 +8,10 @@ users:
     invoiceAddress_postalCode: 00-000
     invoiceAddress_city: Example City
     invoiceAddress_country: PL
+
+# Per-user settings, keyed by the same id as in `users`.
+users_config:
+  1:
+    email: john.doe@example.com      # guest-checkout email for topup.py
+    allowed_numbers:                 # topup.py / main.py refuse any other number
+      - 123456789
